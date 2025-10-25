@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Checkout - Village Products</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="css/style.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet" />
 </head>
 <body class="bg-gray-100 text-gray-800">
-
   <header class="bg-gray-200 shadow-md sticky top-0 z-50">
     <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
       <a href="index.html" class="text-2xl font-bold text-indigo-600">Sarita Agro Farm</a>
@@ -42,14 +41,12 @@
     <div class="max-w-2xl mx-auto bg-white shadow-md rounded-xl p-6">
       <h3 class="text-xl font-semibold mb-4">Payment Options</h3>
       <div class="flex flex-col space-y-4">
-        <button id="upiPayment" class="py-3 bg-green-500 text-white rounded-lg font-semibold hover:opacity-90 transition">
-          Pay via UPI
-        </button>
+       
         <button id="codPayment" class="py-3 bg-gray-700 text-white rounded-lg font-semibold hover:opacity-90 transition">
           Cash on Delivery
         </button>
       </div>
-      <p id="paymentMessage" class="mt-4 text-center text-indigo-600 font-semibold"></p>
+      <p id="paymentMessage" class="mt-4 text-center font-semibold hidden"></p>
     </div>
   </main>
 
@@ -58,46 +55,57 @@
   </footer>
 
   <script>
-    // Retrieve order data from localStorage
+    // Retrieve order data
     const orderSummary = JSON.parse(localStorage.getItem("orderSummary")) || [];
     const orderTotal = parseInt(localStorage.getItem("orderTotal")) || 0;
+    const orderId = localStorage.getItem("orderId");
+    const deliveryCharges = 50;
 
     const productsList = document.getElementById("productsList");
     const subtotalAmount = document.getElementById("subtotalAmount");
     const totalAmount = document.getElementById("totalAmount");
-    const deliveryCharges = 50; // fixed delivery
     const paymentMessage = document.getElementById("paymentMessage");
 
-    // Display products as cards
-    orderSummary.forEach(product => {
+    // Show product cards
+    orderSummary.forEach(p => {
       const card = document.createElement("div");
       card.className = "bg-white shadow-md rounded-lg p-4 flex justify-between items-center";
       card.innerHTML = `
         <div>
-          <h4 class="font-semibold text-lg">${product.name}</h4>
-          <p>Quantity: ${product.quantity}</p>
-          <p>Price: ₹${product.price} each</p>
+          <h4 class="font-semibold text-lg">${p.name}</h4>
+          <p>Quantity: ${p.quantity}</p>
+          <p>Price: ₹${p.price} each</p>
         </div>
-        <div class="font-semibold text-lg">₹${product.price * product.quantity}</div>
+        <div class="font-semibold text-lg">₹${p.price * p.quantity}</div>
       `;
       productsList.appendChild(card);
     });
 
-    // Set totals
+    // Calculate totals
     subtotalAmount.textContent = `₹${orderTotal}`;
     totalAmount.textContent = `₹${orderTotal + deliveryCharges}`;
 
-    // Payment buttons
-    document.getElementById("upiPayment").addEventListener("click", () => {
-      paymentMessage.textContent = `✅ Payment of ₹${orderTotal + deliveryCharges} successful via UPI!`;
-      paymentMessage.classList.remove("text-red-500");
-      paymentMessage.classList.add("text-green-600");
-    });
+    // Function to update payment in DB
+    async function updatePayment(status) {
+      try {
+        const res = await fetch(`/api/orders/${orderId}/payment`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentStatus: status })
+        });
+        const data = await res.json();
+        console.log("Updated:", data);
+      } catch (err) {
+        console.error("Payment update failed", err);
+      }
+    }
+
+    
 
     document.getElementById("codPayment").addEventListener("click", () => {
       paymentMessage.textContent = `✅ Order confirmed! You will pay ₹${orderTotal + deliveryCharges} on delivery.`;
-      paymentMessage.classList.remove("text-red-500");
-      paymentMessage.classList.add("text-green-600");
+      paymentMessage.className = "mt-4 text-center text-green-600 font-semibold";
+      updatePayment("cod");
     });
   </script>
 </body>
