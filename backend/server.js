@@ -4,9 +4,12 @@ import { fileURLToPath } from "url";
 import mongoose from "mongoose";
 import bodyParser from "body-parser";
 import dotenv from "dotenv";
-
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { authenticateToken, adminOnly } from "./middleware/auth.js";
 import Order from "./models/Order.js";
 import User from "./models/User.js";
+import Product from "./models/Product.js";
 
 // ---------------- Environment Variables ----------------
 dotenv.config();
@@ -36,15 +39,45 @@ mongoose.connect(process.env.MONGO_URI, {
 // ---------------- API Routes ----------------
 
 // Create a new order
-app.post("/api/orders", async (req, res) => {
+
+app.post("/api/orders", authenticateToken, async (req, res) => {
   try {
-    const order = new Order({ ...req.body, paymentStatus: "pending" });
+    const { customer, products, totalAmount } = req.body;
+
+    if (!customer || !products || products.length === 0) {
+      return res.status(400).json({
+        message: "Customer details and products are required"
+      });
+    }
+
+    const order = new Order({
+      userId: req.user.userId,
+
+      customer,
+
+      products,
+
+      totalAmount,
+
+      paymentStatus: "pending"
+    });
+
     await order.save();
-    res.status(201).json({ message: "✅ Order placed successfully!", order });
+
+    res.status(201).json({
+      message: "✅ Order placed successfully!",
+      order
+    });
+
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    console.error("Order creation error:", error);
+
+    res.status(400).json({
+      message: error.message
+    });
   }
 });
+
 
 // Mark an order as paid (pseudo payment)
 app.post("/api/orders/:id/pay", async (req, res) => {
@@ -62,40 +95,123 @@ app.post("/api/orders/:id/pay", async (req, res) => {
 });
 
 // Signup
+// Signup
 app.post("/api/signup", async (req, res) => {
   try {
     const { name, email, password } = req.body;
-    const userExists = await User.findOne({ email });
-    if (userExists) return res.status(400).json({ message: "Email already registered" });
 
-    const user = new User({ name, email, password }); // ⚠️ password not hashed
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        message: "Name, email and password are required"
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const userExists = await User.findOne({
+      email: normalizedEmail
+    });
+
+    if (userExists) {
+      return res.status(400).json({
+        message: "Email already registered"
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = new User({
+      name: name.trim(),
+      email: normalizedEmail,
+      password: hashedPassword
+    });
+
     await user.save();
 
-    res.status(201).json({ 
-      message: "✅ Signup successful!", 
-      user: { _id: user._id, name: user.name, email: user.email } 
+    res.status(201).json({
+      message: "Signup successful!",
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email
+      }
     });
+
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    console.error("Signup error:", err);
+
+    res.status(500).json({
+      message: "Server error during signup"
+    });
   }
 });
 
 // Login
+// Login
 app.post("/api/login", async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await User.findOne({ email });
 
-    if (!user || user.password !== password) {
-      return res.status(401).json({ message: "Invalid email or password" });
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Email and password are required"
+      });
     }
 
-    res.status(200).json({ 
-      message: "✅ Login successful!", 
-      user: { _id: user._id, name: user.name, email: user.email } 
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const user = await User.findOne({
+      email: normalizedEmail
     });
+
+    if (!user) {
+      return res.status(401).json({
+        message: "Invalid email or password"
+      });
+    }
+
+    const isMatch = await bcrypt.compare(
+      password,
+      user.password
+    );
+
+    if (!isMatch) {
+      return res.status(401).json({
+        message: "Invalid email or password"
+      });
+    }
+
+    const token = jwt.sign(
+      {
+        userId: user._id.toString(),
+        email: user.email,
+        role: user.role
+
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d"
+      }
+    );
+
+    res.status(200).json({
+      message: "Login successful!",
+      token,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+
+      }
+    });
+
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    console.error("Login error:", err);
+
+    res.status(500).json({
+      message: "Server error during login"
+    });
   }
 });
 
@@ -113,6 +229,142 @@ app.patch("/api/orders/:id", async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 });
+
+// Protected test route
+app.get("/api/me", authenticateToken, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.userId)
+      .select("-password");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    res.json({
+      user
+    });
+
+  } catch (err) {
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+});
+
+app.get("/api/products", async (req, res) => {
+  try {
+    const products = await Product.find({ available: true })
+      .sort({ createdAt: 1 });
+
+    res.status(200).json({
+      products
+    });
+
+  } catch (err) {
+    console.error("Products fetch error:", err);
+
+    res.status(500).json({
+      message: "Server error while fetching products"
+    });
+  }
+});
+
+
+app.get("/api/my-orders", authenticateToken, async (req, res) => {
+  try {
+    const orders = await Order.find({
+      userId: req.user.userId
+    }).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      orders
+    });
+
+  } catch (error) {
+    console.error("My orders error:", error);
+
+    res.status(500).json({
+      message: "Server error while fetching orders"
+    });
+  }
+});
+
+// Admin - Get all orders
+app.get(
+  "/api/admin/orders",
+  authenticateToken,
+  adminOnly,
+  async (req, res) => {
+    try {
+      const orders = await Order.find()
+        .sort({ createdAt: -1 });
+
+      res.status(200).json({
+        orders
+      });
+
+    } catch (error) {
+      console.error("Admin orders error:", error);
+
+      res.status(500).json({
+        message: "Server error while fetching all orders"
+      });
+    }
+  }
+);
+
+// Admin - Update order status
+app.patch(
+  "/api/admin/orders/:id/status",
+  authenticateToken,
+  adminOnly,
+  async (req, res) => {
+    try {
+      const { orderStatus } = req.body;
+
+      const allowedStatuses = [
+        "placed",
+        "confirmed",
+        "preparing",
+        "out_for_delivery",
+        "delivered",
+        "cancelled"
+      ];
+
+      if (!allowedStatuses.includes(orderStatus)) {
+        return res.status(400).json({
+          message: "Invalid order status"
+        });
+      }
+
+      const order = await Order.findByIdAndUpdate(
+        req.params.id,
+        { orderStatus },
+        { new: true }
+      );
+
+      if (!order) {
+        return res.status(404).json({
+          message: "Order not found"
+        });
+      }
+
+      res.status(200).json({
+        message: "Order status updated successfully!",
+        order
+      });
+
+    } catch (error) {
+      console.error("Order status update error:", error);
+
+      res.status(500).json({
+        message: "Server error while updating order status"
+      });
+    }
+  }
+);
 
 
 // ---------------- Fallback Route ----------------

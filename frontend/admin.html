@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Admin Dashboard | Sarita Agro Farm</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+      body {
+        background: #f7faf7;
+      }
+
+      .order-card {
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .order-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen">
+    <!-- NAVBAR -->
+    <nav class="bg-green-700 text-white shadow-md">
+      <div
+        class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between"
+      >
+        <a href="/" class="text-xl font-bold"> 🌱 Sarita Agro Farm </a>
+
+        <div class="flex items-center gap-4">
+          <a href="/products.html" class="hover:text-green-200 transition">
+            Products
+          </a>
+
+          <button
+            id="logoutBtn"
+            class="bg-white text-green-700 px-4 py-2 rounded-lg font-semibold hover:bg-green-50 transition"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- MAIN -->
+    <main class="max-w-6xl mx-auto px-4 py-8">
+      <!-- HEADER -->
+      <section
+        class="bg-white rounded-2xl shadow-sm p-6 mb-8 border border-gray-100"
+      >
+        <p class="text-sm text-gray-500 mb-1">Welcome back</p>
+
+        <h1 class="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
+
+        <p class="text-gray-500 mt-1">
+          Manage customer orders and order status.
+        </p>
+      </section>
+
+      <!-- ORDERS SECTION -->
+      <section>
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-2xl font-bold text-gray-800">All Orders</h2>
+
+          <span
+            id="orderCount"
+            class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-semibold"
+          >
+            0 Orders
+          </span>
+        </div>
+
+        <!-- LOADING -->
+        <div
+          id="ordersLoading"
+          class="bg-white rounded-2xl shadow-sm p-8 text-center"
+        >
+          <div class="text-4xl mb-3">⏳</div>
+
+          <p class="text-gray-500">Loading orders...</p>
+        </div>
+
+        <!-- ORDERS CONTAINER -->
+        <div id="ordersContainer" class="space-y-5"></div>
+      </section>
+    </main>
+
+    <script>
+      // ==========================================
+      // ADMIN AUTHENTICATION
+      // ==========================================
+
+      const token = localStorage.getItem("token");
+
+      // No login → send to login page
+      if (!token) {
+        window.location.href = "/login.html";
+      }
+
+      // ==========================================
+      // VERIFY ADMIN
+      // ==========================================
+
+      async function verifyAdmin() {
+        try {
+          const response = await fetch("/api/me", {
+            method: "GET",
+
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          // Token invalid / expired
+          if (response.status === 401 || response.status === 403) {
+            localStorage.removeItem("token");
+
+            window.location.href = "/login.html";
+
+            return false;
+          }
+
+          const data = await response.json();
+
+          console.log("USER DATA:", data.user);
+
+          console.log("USER ROLE:", data.user?.role);
+
+          if (!response.ok) {
+            throw new Error(data.message || "Authentication failed");
+          }
+
+          // Check admin role
+          if (data.user?.role !== "admin") {
+            alert("Access denied. Admin account required.");
+
+            window.location.href = "/profile.html";
+
+            return false;
+          }
+
+          console.log("✅ Admin authenticated");
+
+          return true;
+        } catch (error) {
+          console.error("Admin authentication error:", error);
+
+          localStorage.removeItem("token");
+
+          window.location.href = "/login.html";
+
+          return false;
+        }
+      }
+
+      // ==========================================
+      // LOAD ALL ORDERS
+      // ==========================================
+
+      async function loadOrders() {
+        const loading = document.getElementById("ordersLoading");
+
+        const container = document.getElementById("ordersContainer");
+
+        const orderCount = document.getElementById("orderCount");
+
+        try {
+          console.log("🔵 Starting orders request...");
+
+          const response = await fetch("/api/admin/orders", {
+            method: "GET",
+
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          console.log("🟢 Orders response received:", response.status);
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.message || "Failed to load orders");
+          }
+
+          const orders = data.orders || [];
+
+          // Hide loading
+          loading.classList.add("hidden");
+
+          // Update order count
+          orderCount.textContent = `${orders.length} ${
+            orders.length === 1 ? "Order" : "Orders"
+          }`;
+
+          // No orders
+          if (orders.length === 0) {
+            container.innerHTML = `
+
+                        <div class="bg-white rounded-2xl shadow-sm p-10 text-center">
+
+                            <div class="text-5xl mb-4">
+                                📦
+                            </div>
+
+                            <h3 class="text-xl font-semibold text-gray-800">
+                                No orders found
+                            </h3>
+
+                            <p class="text-gray-500 mt-2">
+                                There are currently no customer orders.
+                            </p>
+
+                        </div>
+
+                    `;
+
+            return;
+          }
+
+          // Render all orders
+          container.innerHTML = orders
+            .map((order) => createAdminOrderCard(order))
+            .join("");
+
+          console.log("✅ Orders loaded:", orders);
+        } catch (error) {
+          console.error("❌ Orders loading error:", error);
+
+          loading.classList.add("hidden");
+
+          container.innerHTML = `
+
+                    <div class="bg-white rounded-2xl shadow-sm p-8 text-center">
+
+                        <div class="text-4xl mb-3">
+                            ⚠️
+                        </div>
+
+                        <h3 class="text-lg font-semibold text-gray-800">
+                            Unable to load orders
+                        </h3>
+
+                        <p class="text-gray-500 mt-2">
+                            Please refresh the page and try again.
+                        </p>
+
+                    </div>
+
+                `;
+        }
+      }
+
+      // ==========================================
+      // CREATE ADMIN ORDER CARD
+      // ==========================================
+
+      function createAdminOrderCard(order) {
+        const date = order.createdAt
+          ? new Date(order.createdAt).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })
+          : "Date unavailable";
+
+        const paymentStatus = order.paymentStatus || "pending";
+
+        const orderStatus = order.orderStatus || "placed";
+
+        // Payment badge
+        const paymentClass =
+          paymentStatus.toLowerCase() === "paid"
+            ? "bg-green-100 text-green-700"
+            : "bg-yellow-100 text-yellow-700";
+
+        // Order status badge
+        const statusClass =
+          orderStatus === "delivered"
+            ? "bg-green-100 text-green-700"
+            : orderStatus === "cancelled"
+              ? "bg-red-100 text-red-700"
+              : "bg-blue-100 text-blue-700";
+
+        // ======================================
+        // PRODUCTS
+        // ======================================
+
+        const products = order.products || [];
+
+        const productHTML = products
+          .map((product) => {
+            const quantity = Number(product.quantity || 0);
+
+            const price = Number(product.price || 0);
+
+            const unit = product.unit || "";
+
+            const subtotal = quantity * price;
+
+            return `
+
+                            <div class="flex items-center justify-between py-3 border-b border-gray-100">
+
+                                <div>
+
+                                    <p class="font-semibold text-gray-800">
+                                        ${escapeHTML(product.name || "Product")}
+                                    </p>
+
+                                    <p class="text-sm text-gray-500">
+
+                                        ${quantity}
+                                        ${escapeHTML(unit)}
+                                        × ₹${price.toLocaleString("en-IN")}
+
+                                    </p>
+
+                                </div>
+
+
+                                <p class="font-semibold text-gray-800">
+
+                                    ₹${subtotal.toLocaleString("en-IN")}
+
+                                </p>
+
+                            </div>
+
+                        `;
+          })
+          .join("");
+
+        // ======================================
+        // ORDER CARD
+        // ======================================
+
+        return `
+
+                <div class="order-card bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                    <!-- ORDER HEADER -->
+
+                    <div class="p-5 border-b border-gray-100">
+
+                        <div class="flex flex-col sm:flex-row justify-between gap-4">
+
+                            <div>
+
+                                <p class="text-sm text-gray-500">
+                                    Order ID
+                                </p>
+
+                                <p class="font-mono text-sm text-gray-700 break-all">
+
+                                    ${escapeHTML(order._id || "N/A")}
+
+                                </p>
+
+                                <p class="text-sm text-gray-500 mt-2">
+
+                                    📅 ${date}
+
+                                </p>
+
+                            </div>
+
+
+                            <div class="sm:text-right">
+
+                                <span
+                                    class="inline-block px-3 py-1 rounded-full text-xs font-semibold capitalize ${paymentClass}">
+
+                                    💳
+                                    ${escapeHTML(paymentStatus)}
+
+                                </span>
+
+
+                                <p class="text-2xl font-bold text-green-700 mt-2">
+
+                                    ₹${Number(
+                                      order.totalAmount || 0,
+                                    ).toLocaleString("en-IN")}
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- CUSTOMER DETAILS -->
+
+                    <div class="p-5 bg-gray-50 border-b border-gray-100">
+
+                        <h3 class="font-semibold text-gray-800 mb-3">
+                            👤 Customer Details
+                        </h3>
+
+
+                        <div class="space-y-1 text-sm text-gray-600">
+
+                            <p>
+
+                                <strong>Name:</strong>
+
+                                ${escapeHTML(order.customer?.name || "N/A")}
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>Email:</strong>
+
+                                ${escapeHTML(order.customer?.email || "N/A")}
+
+                            </p>
+                            <p>
+                                <strong>Phone:</strong>
+
+                                ${escapeHTML(order.customer?.phone || "N/A")}
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>Address:</strong>
+
+                                ${escapeHTML(order.customer?.address || "N/A")}
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- PRODUCTS -->
+
+                    <div class="px-5">
+
+                        <h3 class="font-semibold text-gray-800 pt-5">
+
+                            🛒 Products
+
+                        </h3>
+
+
+                        ${productHTML}
+
+                    </div>
+
+
+                    <!-- ORDER STATUS -->
+
+                    <!-- ORDER STATUS -->
+
+<div class="p-5 border-t border-gray-100 mt-3">
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+        <div>
+
+            <p class="text-sm text-gray-500">
+                Order Status
+            </p>
+
+            <span
+                class="inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold capitalize ${statusClass}">
+
+                📦
+                ${escapeHTML(orderStatus.replaceAll("_", " "))}
+
+            </span>
+
+        </div>
+
+
+        ${
+          orderStatus === "placed"
+            ? `
+                <button
+                    onclick="updateOrderStatus('${order._id}', 'confirmed')"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg transition">
+
+                    ✅ Confirm Order
+
+                </button>
+              `
+            : orderStatus === "confirmed"
+              ? `
+                <button
+                    onclick="updateOrderStatus('${order._id}', 'preparing')"
+                    class="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-2.5 rounded-lg transition">
+
+                    🍳 Start Preparing
+
+                </button>
+              `
+              : orderStatus === "preparing"
+                ? `
+                <button
+                    onclick="updateOrderStatus('${order._id}', 'out_for_delivery')"
+                    class="bg-purple-600 hover:bg-purple-700 text-white font-semibold px-5 py-2.5 rounded-lg transition">
+
+                    🚚 Out for Delivery
+
+                </button>
+              `
+                : orderStatus === "out_for_delivery"
+                  ? `
+                <button
+                    onclick="updateOrderStatus('${order._id}', 'delivered')"
+                    class="bg-green-600 hover:bg-green-700 text-white font-semibold px-5 py-2.5 rounded-lg transition">
+
+                    📦 Mark Delivered
+
+                </button>
+              `
+                  : orderStatus === "delivered"
+                    ? `
+                <span class="text-sm font-semibold text-green-600">
+                    ✅ Order Completed
+                </span>
+              `
+                    : `
+                <span class="text-sm font-semibold text-red-600">
+                    ❌ Order Cancelled
+                </span>
+              `
+        }
+
+    </div>
+
+</div>
+
+                </div>
+
+            `;
+      }
+
+
+
+    async function updateOrderStatus(orderId, newStatus) {
+
+    try {
+
+        const response = await fetch(
+            `/api/admin/orders/${orderId}/status`,
+            {
+                method: "PATCH",
+
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+
+                body: JSON.stringify({
+                    orderStatus: newStatus
+                })
+            }
+        );
+
+
+        const data = await response.json();
+
+
+        if (!response.ok) {
+            throw new Error(
+                data.message || "Failed to update order status"
+            );
+        }
+
+
+        console.log(
+            "✅ Order status updated:",
+            data.order
+        );
+
+
+        // Reload orders to show the new status
+        await loadOrders();
+
+
+    } catch (error) {
+
+        console.error(
+            "❌ Status update error:",
+            error
+        );
+
+        alert(
+            `Unable to update order status: ${error.message}`
+        );
+
+    }
+
+}
+
+      // ==========================================
+      // HTML ESCAPE
+      // ==========================================
+
+      function escapeHTML(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+
+          .replace(/</g, "&lt;")
+
+          .replace(/>/g, "&gt;")
+
+          .replace(/"/g, "&quot;")
+
+          .replace(/'/g, "&#039;");
+      }
+
+      // ==========================================
+      // LOGOUT
+      // ==========================================
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.removeItem("token");
+
+        window.location.href = "/login.html";
+      });
+
+      // ==========================================
+      // START
+      // ==========================================
+
+      async function initAdminDashboard() {
+        const isAdmin = await verifyAdmin();
+
+        if (!isAdmin) {
+          return;
+        }
+
+        await loadOrders();
+      }
+
+      initAdminDashboard();
+    </script>
+  </body>
+</html>

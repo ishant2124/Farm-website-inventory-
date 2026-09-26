@@ -1,18 +1,25 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Products - Village Products</title>
+  <title>Products - Sarita Agro Farm</title>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="../public/css/style.css">
 </head>
+
 <body class="bg-gray-100 text-gray-800">
 
+  <!-- Header -->
   <header class="bg-gray-200 shadow-md sticky top-0 z-50">
     <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
-      <a href="index.html" class="text-2xl font-bold text-indigo-600">Sarita Agro Farm</a>
-      
+
+      <a href="index.html" class="text-2xl font-bold text-indigo-600">
+        Sarita Agro Farm
+      </a>
+
       <!-- Desktop Menu -->
       <div class="hidden md:flex space-x-8 text-sm font-medium">
         <a href="index.html" class="nav-link">Home</a>
@@ -21,14 +28,22 @@
         <a href="contact.html" class="nav-link">Contact</a>
         <a href="login.html" class="nav-link">Login/Signup</a>
         <a href="order.html" class="nav-link">Order</a>
+        <a href="/profile.html" class="nav-link">👤 Profile</a>
+
       </div>
-  
+
       <!-- Mobile Menu Button -->
-      <button id="menu-button" class="md:hidden flex items-center px-3 py-2 border rounded text-gray-600 border-gray-600">
-        <svg class="fill-current h-6 w-6" viewBox="0 0 20 20"><path d="M0 3h20v2H0V3zm0 6h20v2H0V9zm0 6h20v2H0v-2z"/></svg>
+      <button
+        id="menu-button"
+        class="md:hidden flex items-center px-3 py-2 border rounded text-gray-600 border-gray-600"
+      >
+        <svg class="fill-current h-6 w-6" viewBox="0 0 20 20">
+          <path d="M0 3h20v2H0V3zm0 6h20v2H0V9zm0 6h20v2H0v-2z"/>
+        </svg>
       </button>
+
     </nav>
-  
+
     <!-- Mobile Menu -->
     <div id="mobile-menu" class="hidden md:hidden bg-gray-200 px-6 pb-4 space-y-2">
       <a href="index.html" class="block nav-link">Home</a>
@@ -38,109 +53,152 @@
       <a href="login.html" class="block nav-link">Login/Signup</a>
       <a href="order.html" class="block nav-link">Order</a>
     </div>
+
   </header>
+
 
   <!-- Products Section -->
   <main class="relative min-h-screen px-6 py-12">
 
     <!-- Hero Background -->
-    <div class="absolute inset-0 w-full h-full bg-cover bg-center -z-10" 
-         style="background-image: url('/images/productbg.webp');"></div>
-  
+    <div
+      class="absolute inset-0 w-full h-full bg-cover bg-center -z-10"
+      style="background-image: url('/images/productbg.webp');"
+    ></div>
+
+    <!-- Page Title -->
     <h1 class="text-4xl md:text-5xl font-bold text-indigo-600 mb-10 text-center relative z-10">
       Our Products
     </h1>
-  
-    <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 relative z-10">
-      <!-- Kaju -->
-      <div class="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-xl transition">
-        <img src="images/kaju.jpeg" alt="Kaju" class="w-full h-48 object-cover">
-        <div class="p-6 text-center">
-          <h2 class="text-xl font-semibold mb-2">Kaju (Cashew Nuts)</h2>
-          <p class="text-gray-600 mb-4">₹800-1000/kg</p>
-          <a href="order.html" class="px-4 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700">Order Now</a>
-        </div>
-      </div>
-      
-      <!-- Turmeric -->
-      <div class="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-xl transition">
-        <img src="images/turmeric.webp" alt="Turmeric Powder" class="w-full h-48 object-cover">
-        <div class="p-6 text-center">
-          <h2 class="text-xl font-semibold mb-2">Turmeric Powder</h2>
-          <p class="text-gray-600 mb-4">₹300/kg</p>
-          <a href="order.html" class="px-4 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700">Order Now</a>
-        </div>
-      </div>
 
-      <!-- Mango -->
-      <div class="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-xl transition">
-        <img src="images/mango.webp" alt="Mango" class="w-full h-48 object-cover">
-        <div class="p-6 text-center">
-          <h2 class="text-xl font-semibold mb-2">Mango</h2>
-          <p class="text-gray-600 mb-4">₹3000/dozen</p>
-          <a href="order.html" class="px-4 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700">Order Now</a>
-        </div>
-      </div>
 
-      <!-- Jackfruit -->
-      <div class="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-xl transition">
-        <img src="images/jackfruit.webp" alt="Jackfruit" class="w-full h-48 object-cover">
-        <div class="p-6 text-center">
-          <h2 class="text-xl font-semibold mb-2">Jackfruit</h2>
-          <p class="text-gray-600 mb-4">₹300/piece</p>
-          <a href="order.html" class="px-4 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700">Order Now</a>
-        </div>
-      </div>
+    <!-- Loading Message -->
+    <div
+      id="loading"
+      class="relative z-10 text-center text-gray-700 text-lg mb-8"
+    >
+      Loading products...
+    </div>
 
-      <!--kokam-->
-      <div class="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-xl transition">
-        <img src="images/kokam1.webp" alt="Jackfruit" class="w-full h-48 object-cover">
-        <div class="p-6 text-center">
-          <h2 class="text-xl font-semibold mb-2">Kokam</h2>
-          <p class="text-gray-600 mb-4">₹350/kg</p>
-          <a href="order.html" class="px-4 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700">Order Now</a>
-        </div>
-      </div>
 
-      <!--agri koli masala-->
-      <div class="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-xl transition">
-        <img src="images/masala.jpeg" alt="Jackfruit" class="w-full h-48 object-cover">
-        <div class="p-6 text-center">
-          <h2 class="text-xl font-semibold mb-2">aagri koli masala</h2>
-          <p class="text-gray-600 mb-4">₹600/kg</p>
-          <a href="order.html" class="px-4 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700">Order Now</a>
-        </div>
-      </div>
-      <!--flavoured kaju-->
-      <div class="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-xl transition">
-        <img src="images/masala.webp" alt="Jackfruit" class="w-full h-48 object-cover">
-        <div class="p-6 text-center">
-          <h2 class="text-xl font-semibold mb-2">salted/masala kaju</h2>
-          <p class="text-gray-600 mb-4">₹800-1000/kg</p>
-          <a href="order.html" class="px-4 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700">Order Now</a>
-        </div>
-      </div>
-      <!--kokam juice-->
-      <div class="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-xl transition">
-        <img src="images/juice.jpeg" alt="Jackfruit" class="w-full h-48 object-cover">
-        <div class="p-6 text-center">
-          <h2 class="text-xl font-semibold mb-2">Kokam juice</h2>
-          <p class="text-gray-600 mb-4">₹500/L</p>
-          <a href="order.html" class="px-4 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700">Order Now</a>
-        </div>
-      </div>
+    <!-- Error Message -->
+    <div
+      id="error-message"
+      class="hidden relative z-10 text-center text-red-600 text-lg mb-8"
+    >
+      Unable to load products. Please try again later.
+    </div>
 
+
+    <!-- Products Container -->
+    <div
+      id="products-container"
+      class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 relative z-10"
+    >
+      <!-- Products will be loaded from MongoDB/API -->
     </div>
 
   </main>
+
 
   <!-- Footer -->
   <footer class="bg-gray-900 text-gray-300 py-8 mt-12 text-center">
     <p>&copy; 2024 Village Products. All rights reserved.</p>
   </footer>
 
+
+  <!-- Existing Scripts -->
   <script src="/js/main.js"></script>
   <script src="/js/profile.js"></script>
+
+
+  <!-- Product API -->
+  <script>
+
+    async function loadProducts() {
+
+      const container = document.getElementById("products-container");
+      const loading = document.getElementById("loading");
+      const errorMessage = document.getElementById("error-message");
+
+      try {
+
+        const response = await fetch("/api/products");
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch products");
+        }
+
+        const data = await response.json();
+
+        const products = data.products || [];
+
+        loading.classList.add("hidden");
+
+        if (products.length === 0) {
+
+          container.innerHTML = `
+            <div class="col-span-full text-center text-gray-600 text-lg">
+              No products available right now.
+            </div>
+          `;
+
+          return;
+        }
+
+
+        container.innerHTML = products.map(product => {
+
+          return `
+            <div class="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-xl transition">
+
+              <img
+                src="${product.image}"
+                alt="${product.name}"
+                class="w-full h-48 object-cover"
+              >
+
+              <div class="p-6 text-center">
+
+                <h2 class="text-xl font-semibold mb-2">
+                  ${product.name}
+                </h2>
+
+                <p class="text-gray-600 mb-4">
+                  ₹${product.price}/${product.unit}
+                </p>
+
+                <a
+                  href="order.html?product=${encodeURIComponent(product.slug)}"
+                  class="px-4 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700"
+                >
+                  Order Now
+                </a>
+
+              </div>
+
+            </div>
+          `;
+
+        }).join("");
+
+
+      } catch (error) {
+
+        console.error("Product loading error:", error);
+
+        loading.classList.add("hidden");
+        errorMessage.classList.remove("hidden");
+
+      }
+
+    }
+
+
+    // Load products when page opens
+    loadProducts();
+
+  </script>
 
 </body>
 </html>

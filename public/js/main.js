@@ -42,7 +42,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       try {
-        const res = await fetch("/api/signup", {  // <-- updated endpoint
+        const res = await fetch("/api/signup", {
+          // <-- updated endpoint
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(formData),
@@ -71,16 +72,23 @@ document.addEventListener("DOMContentLoaded", () => {
       const formData = Object.fromEntries(new FormData(loginForm).entries());
 
       try {
-        const res = await fetch("/api/login", {  // <-- updated endpoint
+        const res = await fetch("/api/login", {
+          // <-- updated endpoint
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(formData),
         });
         const data = await res.json();
 
-        if (res.ok && data.user) {
+        if (res.ok && data.user && data.token) {
           alert(data.message || "✅ Login successful!");
+
+          // Save JWT for authenticated API requests
+          localStorage.setItem("token", data.token);
+
+          // Save basic user information
           localStorage.setItem("user", JSON.stringify(data.user));
+
           window.location.href = "/index.html";
         } else {
           alert(data.message || data.error || "❌ Login failed");
@@ -134,6 +142,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (logoutBtn) {
     logoutBtn.addEventListener("click", () => {
       localStorage.removeItem("user");
+localStorage.removeItem("token");
       updateProfile();
       alert("Logged out!");
       window.location.href = "/login.html";
