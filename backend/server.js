@@ -255,13 +255,28 @@ app.get("/api/me", authenticateToken, async (req, res) => {
 
 app.get("/api/products", async (req, res) => {
   try {
-    const products = await Product.find({ available: true })
-      .sort({ createdAt: 1 });
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 8, 1), 50);
+    const skip = (page - 1) * limit;
+
+    const filter = { available: true };
+
+    const [products, totalItems] = await Promise.all([
+      Product.find(filter)
+        .sort({ createdAt: 1, _id: 1 })
+        .skip(skip)
+        .limit(limit),
+
+      Product.countDocuments(filter)
+    ]);
 
     res.status(200).json({
-      products
+      products,
+      page,
+      limit,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit)
     });
-
   } catch (err) {
     console.error("Products fetch error:", err);
 
@@ -270,7 +285,6 @@ app.get("/api/products", async (req, res) => {
     });
   }
 });
-
 
 app.get("/api/my-orders", authenticateToken, async (req, res) => {
   try {

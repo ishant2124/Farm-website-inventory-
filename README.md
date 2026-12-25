@@ -1,3 +1,44 @@
+
+
+## Project structure
+
+- `.gitignore`
+- `api/auth.js`
+- `api/db.js`
+- `api/orders.js`
+- `backend/.env`
+- `backend/createAdmin.js`
+- `backend/db.js`
+- `backend/package-lock.json`
+- `backend/package.json`
+- `backend/seedProducts.js`
+- `backend/server.js`
+- `backend/test.js`
+- `frontend/about.html`
+- `frontend/admin.html`
+- `frontend/contact.html`
+- `frontend/index.html`
+- `frontend/login.html`
+- `frontend/order.html`
+- `frontend/payment.html`
+- `frontend/products.html`
+- `frontend/profile.html`
+- `frontend/signup.html`
+- `frontend/styles.css`
+- `vercel.json`
+
+## Usage
+
+Add a short example showing how to use the project.
+
+## Contributing
+
+Explain how others can report issues or contribute changes.
+
+## License
+
+Add the project license here.
+
 # Farm Website Inventory
 
 A full-stack farm inventory website for organizing and managing farm-related information. The repository contains separate frontend, backend, API, and public asset directories and includes configuration for deployment on Vercel.
@@ -113,3 +154,4 @@ git commit -m "Add new feature"
 ## License
 
 No license has been specified for this repository. Add a license before permitting reuse or redistribution.
+
